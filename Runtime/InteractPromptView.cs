@@ -43,13 +43,10 @@ namespace TW.Interaction.Prompts
 		private VisualElement m_BaseContainer;
 		private VisualElement m_Context;
 		private readonly HashSet<EntityId> _exitQueue = new();
-		private EntityId _targetEntityId;
-		private InteractPromptBinder _target;
+
 		private readonly Dictionary<EntityId, PromptPairState> _stateDict = new();
 		public ContextPromptData Data => _data;
 		public IReadOnlyDictionary<EntityId, PromptPairState> States => _stateDict;
-
-		public InteractPromptBinder Target => _target;
 
 		public VisualElement Context => m_Context;
 
@@ -264,6 +261,10 @@ namespace TW.Interaction.Prompts
 
 		public override void SetTarget(EntityId id)
 		{
+			if (!_canTargetInteractable)
+			{
+				return;
+			}
 			if (id == EntityId.None && _target != null)
 			{
 				var old = _target;

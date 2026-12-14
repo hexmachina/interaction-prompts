@@ -35,10 +35,6 @@ namespace TW.Interaction.Prompts
 			_cam = _cullingFilter.Profile.TargetCamera;
 			_perspectives.Add(_cam.transform);
 			_origins = new NativeArray<Vector3>(_perspectives.Count, Allocator.Persistent);
-			for (int i = 0; i < _perspectives.Count; i++)
-			{
-				_origins[i] = _perspectives[i].position;
-			}
 
 		}
 
@@ -46,6 +42,10 @@ namespace TW.Interaction.Prompts
 		{
 			LoadingGroup();
 
+			for (int i = 0; i < _perspectives.Count; i++)
+			{
+				_origins[i] = _perspectives[i].position;
+			}
 			_cullingFilter.OnAdded += OnAdded;
 			_cullingFilter.OnRemoved += OnRemoved;
 		}

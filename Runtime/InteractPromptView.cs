@@ -60,7 +60,11 @@ namespace TW.Interaction.Prompts
 				var label = m_Context.Q<Label>(contextTitlePathName);
 				label.dataSource = _data;
 				label.SetBinding(nameof(Label.text), _data.Title);
-				//BindContext();
+				BindContext();
+			}
+			foreach (var id in _cullingFilter.Filtered)
+			{
+				OnFilterAdded(id, _cullingFilter.Profile);
 			}
 
 			_cullingFilter.OnAdded += OnFilterAdded;
@@ -68,16 +72,17 @@ namespace TW.Interaction.Prompts
 			_cullingFilter.Profile.OnCullingGroupEvent += OnCullingGroupEvent;
 
 			Canvas.willRenderCanvases += WillRenderCanvases;
+
 		}
 
 		private void OnDisable()
 		{
-			m_BaseContainer = null;
 			_cullingFilter.OnAdded -= OnFilterAdded;
 			_cullingFilter.OnRemoved -= OnFilterRemoved;
 			_cullingFilter.Profile.OnCullingGroupEvent -= OnCullingGroupEvent;
 
 			Canvas.willRenderCanvases -= WillRenderCanvases;
+			m_BaseContainer = null;
 			foreach (var state in _stateDict.Values)
 			{
 				pool.Release(state.rootUI);
@@ -86,14 +91,7 @@ namespace TW.Interaction.Prompts
 			if (_targetEntityId != EntityId.None)
 			{
 				ClearTarget();
-				//_targetEntityId = EntityId.None;
-				//_target = null;
-				//if (_provider != null)
-				//{
-				//	_provider.ClearTarget();
-				//}
-				//onTargetChanged.Invoke(null);
-				//_data.Engaged = false;
+
 			}
 			_stateDict.Clear();
 			_exitQueue.Clear();
@@ -270,16 +268,7 @@ namespace TW.Interaction.Prompts
 			if (id == EntityId.None && _target != null)
 			{
 				ClearTarget();
-				//var old = _target;
-				//_target = null;
-				//if (old != null && _stateDict.TryGetValue(_targetEntityId, out var oldState))
-				//{
-				//	UpdateState(oldState, oldState.binder.CullingGroupObject.Current);
-				//}
-				//_targetEntityId = EntityId.None;
-				//_data.Engaged = false;
-				//_provider.ClearTarget();
-				//onTargetChanged.Invoke(null);
+
 				return;
 			}
 			if (!_stateDict.TryGetValue(id, out var state))
@@ -345,8 +334,7 @@ namespace TW.Interaction.Prompts
 
 				}
 			}
-			//ApplyContext();
-			BindContext();
+
 		}
 
 		private void BindContext()
@@ -358,29 +346,17 @@ namespace TW.Interaction.Prompts
 
 			var context = uiDocument.rootVisualElement.Q<VisualElement>(contextPathName);
 
-			//context.dataSource = _data;
-			//context.SetBinding("style.display", new DataBinding()
-			//{
-			//	dataSourcePath = new PropertyPath(nameof(ContextPromptData.Engaged)),
-			//	bindingMode = BindingMode.ToTarget,
-			//	dataSource = _data
-			//});
-
-			//var label = context.Q<Label>(contextTitlePathName);
-			//label.GetBinding(nameof(Label.text)).MarkDirty();
-			//label.SetBinding(nameof(Label.text), _data.Title);
-
 			var listView = context.Q<ListView>(contextListViewPathName);
-			//listView.itemsSource = _data.ContextActions;
+
 			listView.bindItem = (element, index) =>
 			{
 				var btn = element.Q<Button>();
 				var verb = _data.ContextActions[index];
-				//label.SetBinding(nameof(Label.text), verb.Verb);
-				btn.SetBinding(nameof(Button.text), new DataBinding()
-				{
-					dataSourcePath = new PropertyPath(nameof(ContextActionData.VerbString))
-				});
+				btn.SetBinding(nameof(Label.text), verb.Verb);
+				//btn.SetBinding(nameof(Button.text), new DataBinding()
+				//{
+				//	dataSourcePath = new PropertyPath(nameof(ContextActionData.VerbString))
+				//});
 				//var image = element.Q<Image>();
 				btn.SetBinding(nameof(Button.iconImage), new DataBinding()
 				{
@@ -396,29 +372,6 @@ namespace TW.Interaction.Prompts
 			};
 		}
 
-		private void ApplyContext()
-		{
-			if (uiDocument == null || uiDocument.rootVisualElement == null)
-			{
-				return;
-			}
-
-			var context = uiDocument.rootVisualElement.Q<VisualElement>(contextPathName);
-
-			var label = context.Q<Label>(contextTitlePathName);
-			label.text = _data.Title.GetLocalizedString();
-
-			var listView = context.Q<ListView>(contextListViewPathName);
-
-			listView.bindItem = (element, index) =>
-			{
-				var btn = element.Q<Button>();
-				var contextAction = _data.ContextActions[index];
-				btn.text = contextAction.Verb.GetLocalizedString();
-				btn.iconImage = contextAction.InputIcon;
-
-			};
-		}
 	}
 
 

@@ -57,9 +57,9 @@ namespace TW.Interaction.Prompts
 			{
 				m_BaseContainer = uiDocument.rootVisualElement.Q<VisualElement>(containerPathName);
 				m_Context = uiDocument.rootVisualElement.Q<VisualElement>(contextPathName);
-				//var label = m_Context.Q<Label>(contextTitlePathName);
-				//label.dataSource = _data;
-				//label.SetBinding(nameof(Label.text), _data.Title);
+				var label = m_Context.Q<Label>(contextTitlePathName);
+				label.dataSource = _data;
+				label.SetBinding(nameof(Label.text), _data.Title);
 				//BindContext();
 			}
 
@@ -85,13 +85,15 @@ namespace TW.Interaction.Prompts
 			}
 			if (_targetEntityId != EntityId.None)
 			{
-				_targetEntityId = EntityId.None;
-				_target = null;
-				if (_provider != null)
-				{
-					_provider.ClearTarget();
-				}
-				onTargetChanged.Invoke(null);
+				ClearTarget();
+				//_targetEntityId = EntityId.None;
+				//_target = null;
+				//if (_provider != null)
+				//{
+				//	_provider.ClearTarget();
+				//}
+				//onTargetChanged.Invoke(null);
+				//_data.Engaged = false;
 			}
 			_stateDict.Clear();
 			_exitQueue.Clear();
@@ -267,16 +269,17 @@ namespace TW.Interaction.Prompts
 			}
 			if (id == EntityId.None && _target != null)
 			{
-				var old = _target;
-				_target = null;
-				if (old != null && _stateDict.TryGetValue(_targetEntityId, out var oldState))
-				{
-					UpdateState(oldState, oldState.binder.CullingGroupObject.Current);
-				}
-				_targetEntityId = EntityId.None;
-				_data.Engaged = false;
-				_provider.ClearTarget();
-				onTargetChanged.Invoke(null);
+				ClearTarget();
+				//var old = _target;
+				//_target = null;
+				//if (old != null && _stateDict.TryGetValue(_targetEntityId, out var oldState))
+				//{
+				//	UpdateState(oldState, oldState.binder.CullingGroupObject.Current);
+				//}
+				//_targetEntityId = EntityId.None;
+				//_data.Engaged = false;
+				//_provider.ClearTarget();
+				//onTargetChanged.Invoke(null);
 				return;
 			}
 			if (!_stateDict.TryGetValue(id, out var state))
@@ -295,6 +298,20 @@ namespace TW.Interaction.Prompts
 
 			_provider.SetTarget(_target.InteractableObject);
 			onTargetChanged.Invoke(_target.InteractableObject);
+		}
+
+		private void ClearTarget()
+		{
+			var old = _target;
+			_target = null;
+			if (old != null && _stateDict.TryGetValue(_targetEntityId, out var oldState))
+			{
+				UpdateState(oldState, oldState.binder.CullingGroupObject.Current);
+			}
+			_targetEntityId = EntityId.None;
+			_data.Engaged = false;
+			_provider.ClearTarget();
+			onTargetChanged.Invoke(null);
 		}
 
 		public void RefreshContext()
@@ -349,9 +366,9 @@ namespace TW.Interaction.Prompts
 			//	dataSource = _data
 			//});
 
-			var label = context.Q<Label>(contextTitlePathName);
+			//var label = context.Q<Label>(contextTitlePathName);
 			//label.GetBinding(nameof(Label.text)).MarkDirty();
-			label.SetBinding(nameof(Label.text), _data.Title);
+			//label.SetBinding(nameof(Label.text), _data.Title);
 
 			var listView = context.Q<ListView>(contextListViewPathName);
 			//listView.itemsSource = _data.ContextActions;

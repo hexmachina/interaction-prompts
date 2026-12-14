@@ -4,7 +4,7 @@ namespace TW.Interaction.Prompts
 {
 	public abstract class PromptViewBase : MonoBehaviour
 	{
-		[SerializeField] protected bool _canTargetInteractable = false;
+		[SerializeField] protected bool _canTargetInteractable = true;
 
 		protected EntityId _targetEntityId;
 		protected InteractPromptBinder _target;

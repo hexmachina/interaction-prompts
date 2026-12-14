@@ -32,14 +32,20 @@ namespace TW.Interaction.Prompts
 			get => _title;
 			set
 			{
-				if (value == _title)
+				if (value.TableEntryReference.KeyId == _title.TableEntryReference.KeyId && value.TableReference == _title.TableReference)
 				{
 					return;
 				}
-				_title = value;
+				_title.TableReference = value.TableReference;
+				_title.TableEntryReference = value.TableEntryReference;
 
 			}
 		}
+
+		[CreateProperty]
+		public bool IsTitleValid => Title != null && Title.TableReference.ReferenceType != UnityEngine.Localization.Tables.TableReference.Type.Empty;
+
+
 		[CreateProperty] public IList<ContextActionData> ContextActions => _contextActions;
 
 		public void UpdateActivities(IList<InteractableActivity> activities, IList<InteractInput> inputs)
@@ -99,11 +105,14 @@ namespace TW.Interaction.Prompts
 			get => _verb;
 			set
 			{
-				if (_verb != value)
+				if (value.TableEntryReference.KeyId == _verb.TableEntryReference.KeyId && value.TableReference == _verb.TableReference)
 				{
-					_verb = value;
-					_verbValue = GetVerbString();
+					return;
 				}
+
+				_verb.TableEntryReference = value.TableEntryReference;
+				_verb.TableReference = value.TableReference;
+				_verbValue = GetVerbString();
 			}
 		}
 		[CreateProperty]
@@ -116,11 +125,13 @@ namespace TW.Interaction.Prompts
 			}
 		}
 
+		[CreateProperty]
+		private bool IsVerbValid => Verb != null && Verb.TableReference.ReferenceType != UnityEngine.Localization.Tables.TableReference.Type.Empty;
+
+
 		private string GetVerbString()
 		{
-			return Verb == null || Verb.TableReference.ReferenceType == UnityEngine.Localization.Tables.TableReference.Type.Empty
-							? $"Missing Localization"
-							: Verb.GetLocalizedString();
+			return IsVerbValid ? Verb.GetLocalizedString() : $"Missing Localization";
 		}
 
 	}

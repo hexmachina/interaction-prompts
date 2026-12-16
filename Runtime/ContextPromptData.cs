@@ -85,7 +85,7 @@ namespace TW.Interaction.Prompts
 	[System.Serializable, GeneratePropertyBag]
 	public partial class ContextActionData
 	{
-		[SerializeField] private LocalizedString _verb;
+		[SerializeField] private LocalizedString _verb = new();
 		[SerializeField] private Background _inputIcon;
 		[CreateProperty]
 		public Background InputIcon

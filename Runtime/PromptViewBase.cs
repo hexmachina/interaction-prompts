@@ -7,7 +7,6 @@ namespace TW.Interaction.Prompts
 		[SerializeField] protected bool _canTargetInteractable = true;
 
 		protected EntityId _targetEntityId;
-		protected InteractPromptBinder _target;
 
 		public bool CanTargetInteractable
 		{
@@ -26,7 +25,6 @@ namespace TW.Interaction.Prompts
 			}
 		}
 
-		public InteractPromptBinder Target => _target;
 
 
 		public abstract void SetObstructed(EntityId id, bool isObstructed);

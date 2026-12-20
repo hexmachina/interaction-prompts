@@ -1,4 +1,5 @@
-﻿using UnityEngine.UIElements;
+﻿using TW.CullingGroups;
+using UnityEngine.UIElements;
 
 namespace TW.Interaction.Prompts
 {
@@ -6,7 +7,8 @@ namespace TW.Interaction.Prompts
 	{
 		public VisualElement rootUI;
 		public VisualElement contentUI;
-		public InteractPromptBinder binder;
+		public IInteractable interactable;
+		public ICullingGroupObject cullingGroupObject;
 		public bool isObstructed;
 	}
 }

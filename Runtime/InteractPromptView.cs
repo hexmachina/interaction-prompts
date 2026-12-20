@@ -38,7 +38,7 @@ namespace TW.Interaction.Prompts
 		[SerializeField] private string visibleClassName = "is-visible";
 		[SerializeField] private string rangeClassName = "in-range";
 
-		[SerializeField] private UnityEvent<InteractableObject> onTargetChanged = new();
+		[SerializeField] private UnityEvent<IInteractable> onTargetChanged = new();
 
 		private VisualElement m_BaseContainer;
 		private VisualElement m_Context;
@@ -127,7 +127,6 @@ namespace TW.Interaction.Prompts
 			if (id == _targetEntityId)
 			{
 				_targetEntityId = EntityId.None;
-				_target = null;
 				_provider.ClearTarget();
 				onTargetChanged.Invoke(null);
 			}
@@ -154,7 +153,7 @@ namespace TW.Interaction.Prompts
 
 			foreach (var (key, state) in States)
 			{
-				var culling = state.binder.CullingGroupObject.Target;
+				var culling = state.cullingGroupObject.Target;
 				bool isVisible = culling.IsVisible;
 
 				SetPosition(key, isVisible ? _cullingFilter.Profile.TargetCamera.WorldToViewportPoint(culling.Offset) : _offScreenPoint);
@@ -177,7 +176,7 @@ namespace TW.Interaction.Prompts
 
 		public void UpdateState(PromptPairState state, CullingGroupEvent culling)
 		{
-			bool isVisible = culling.isVisible && !state.isObstructed && _target != state.binder;
+			bool isVisible = culling.isVisible && !state.isObstructed && _targetEntityId != state.cullingGroupObject.Target.ClaimId;
 
 			state.contentUI.EnableInClassList(visibleClassName, isVisible);
 			state.contentUI.EnableInClassList(rangeClassName, culling.currentDistance == 0);
@@ -191,11 +190,13 @@ namespace TW.Interaction.Prompts
 			prompt.style.display = DisplayStyle.Flex;
 			prompt.style.position = new StyleEnum<Position>(Position.Absolute);
 			m_BaseContainer.Add(prompt);
-			target.transform.TryGetComponent(out InteractPromptBinder binder);
+			target.transform.TryGetComponent(out ICullingGroupObject cullingGroupObject);
+			target.transform.TryGetComponent(out IInteractable interactable);
 			var content = prompt.Q(itemContentPathName);
 			var state = new PromptPairState()
 			{
-				binder = binder,
+				cullingGroupObject = cullingGroupObject,
+				interactable = interactable,
 				rootUI = prompt,
 				contentUI = content
 			};
@@ -216,9 +217,9 @@ namespace TW.Interaction.Prompts
 			}
 			var containerSize = m_BaseContainer.layout.size;
 			var output = new Vector3(screenPoint.x * containerSize.x, (1 - screenPoint.y) * containerSize.y, screenPoint.z);
-			if (_target == state.binder)
+			if (_targetEntityId == id)
 			{
-				m_Context.style.translate = _centerContext || (_centerContextWhenNotVisible && !state.binder.CullingGroupObject.IsVisible) ? new Translate(containerSize.x * 0.5f, containerSize.y * 0.5f) : new Translate(output.x, output.y);
+				m_Context.style.translate = _centerContext || (_centerContextWhenNotVisible && !state.cullingGroupObject.Target.IsVisible) ? new Translate(containerSize.x * 0.5f, containerSize.y * 0.5f) : new Translate(output.x, output.y);
 			}
 
 			prompt.style.translate = new Translate(output.x, output.y);
@@ -256,7 +257,7 @@ namespace TW.Interaction.Prompts
 
 			state.isObstructed = isObstructed;
 			_stateDict[id] = state;
-			UpdateState(state, state.binder.CullingGroupObject.Current);
+			UpdateState(state, state.cullingGroupObject.Target.Current);
 		}
 
 		public override void SetTarget(EntityId id)
@@ -265,39 +266,37 @@ namespace TW.Interaction.Prompts
 			{
 				return;
 			}
-			if (id == EntityId.None && _target != null)
+			if (id == EntityId.None)
 			{
 				ClearTarget();
 
+				return;
+			}
+			if (_targetEntityId == id)
+			{
 				return;
 			}
 			if (!_stateDict.TryGetValue(id, out var state))
 			{
 				return;
 			}
-			if (_target == state.binder)
-			{
-				return;
-			}
 
-			_target = state.binder;
 			_targetEntityId = id;
-			UpdateState(state, state.binder.CullingGroupObject.Current);
+			UpdateState(state, state.cullingGroupObject.Target.Current);
 			RefreshContext();
 
-			_provider.SetTarget(_target.InteractableObject);
-			onTargetChanged.Invoke(_target.InteractableObject);
+			_provider.SetTarget(state.interactable);
+			onTargetChanged.Invoke(state.interactable);
 		}
 
 		private void ClearTarget()
 		{
-			var old = _target;
-			_target = null;
-			if (old != null && _stateDict.TryGetValue(_targetEntityId, out var oldState))
-			{
-				UpdateState(oldState, oldState.binder.CullingGroupObject.Current);
-			}
+			var old = _targetEntityId;
 			_targetEntityId = EntityId.None;
+			if (old != EntityId.None && _stateDict.TryGetValue(old, out var oldState))
+			{
+				UpdateState(oldState, oldState.cullingGroupObject.Target.Current);
+			}
 			_data.Engaged = false;
 			_provider.ClearTarget();
 			onTargetChanged.Invoke(null);
@@ -306,8 +305,12 @@ namespace TW.Interaction.Prompts
 		public void RefreshContext()
 		{
 			_data.Engaged = _targetEntityId != EntityId.None;
-			_data.Title = _target.InteractableObject.Title;
-			int count = Mathf.Max(_data.ContextActions.Count, _target.InteractableObject.Activities.Count);
+			if (!_stateDict.TryGetValue(_targetEntityId, out var state))
+			{
+				return;
+			}
+			_data.Title = state.interactable.Title;
+			int count = Mathf.Max(_data.ContextActions.Count, state.interactable.Activities.Count);
 			for (int i = 0; i < count; i++)
 			{
 				if (i >= _provider.Inputs.Count)
@@ -319,16 +322,16 @@ namespace TW.Interaction.Prompts
 					_data.ContextActions.Add(new ContextActionData()
 					{
 						InputIcon = _provider.Inputs[i].imageIcon,
-						Verb = _target.InteractableObject.Activities[i].Verb
+						Verb = state.interactable.Activities[i].Verb
 					});
 				}
 				else
 				{
 					_data.ContextActions[i].InputIcon = _provider.Inputs[i].imageIcon;
-					_data.ContextActions[i].Verb = _target.InteractableObject.Activities[i].Verb;
+					_data.ContextActions[i].Verb = state.interactable.Activities[i].Verb;
 
 				}
-				if (i >= _target.InteractableObject.Activities.Count)
+				if (i >= state.interactable.Activities.Count)
 				{
 					_data.ContextActions.RemoveAt(_data.ContextActions.Count - 1);
 

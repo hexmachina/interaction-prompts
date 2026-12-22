@@ -150,5 +150,17 @@ namespace TW.Interaction.Prompts
 #endif
 			}
 		}
+
+		private void OnDrawGizmosSelected()
+		{
+			if (!isActiveAndEnabled)
+			{
+				return;
+			}
+			foreach (var item in _activities)
+			{
+				item.StageInstruction.OnDrawGizmos(null, Color.red);
+			}
+		}
 	}
 }
